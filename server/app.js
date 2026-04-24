@@ -7,11 +7,22 @@ const uploadsRoutes = require("./routes/uploadsRoutes");
 const mappingsRoutes = require("./routes/mappingsRoutes");
 const casesRoutes = require("./routes/casesRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
+const pool = require("./db");
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
+
+const ensureSchema = async () => {
+  try {
+    await pool.query("ALTER TABLE cases MODIFY COLUMN bom VARCHAR(100) NULL");
+  } catch (err) {
+    console.error("[schema] Failed to ensure BOM column type:", err.message);
+  }
+};
+
+ensureSchema();
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.use("/api/auth", authRoutes);

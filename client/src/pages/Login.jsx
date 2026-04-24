@@ -51,24 +51,24 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] flex items-center justify-center px-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50 flex items-center justify-center px-4">
       <div className="w-full max-w-md space-y-8">
         {/* Header */}
         <div className="text-center space-y-2">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-200">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
               </svg>
             </div>
           </div>
-          <h1 className="text-3xl font-bold text-white">DebtOS</h1>
-          <p className="text-sm text-zinc-600">Debt Recovery Management System</p>
+          <h1 className="text-3xl font-bold text-gray-900">DebtOS</h1>
+          <p className="text-sm text-gray-400">Debt Recovery Management System</p>
         </div>
 
         {/* Quick Login */}
         <div className="space-y-3">
-          <p className="text-xs text-zinc-600 font-medium uppercase tracking-wide text-center">Quick Login</p>
+          <p className="text-xs text-gray-400 font-medium uppercase tracking-wide text-center">Quick Login</p>
           <div className="grid grid-cols-2 gap-2">
             {quickRoles.map((role) => (
               <button
@@ -76,7 +76,7 @@ export default function Login() {
                 type="button"
                 onClick={() => quickLogin(role.email)}
                 disabled={loading}
-                className="p-3 rounded-lg border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/[0.12] text-sm font-medium text-zinc-400 hover:text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="p-3 rounded-lg border border-gray-200 bg-white hover:bg-indigo-50 hover:border-indigo-200 text-sm font-medium text-gray-500 hover:text-indigo-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
               >
                 <div className="text-lg mb-1">{role.icon}</div>
                 <p className="text-xs">{role.label}</p>
@@ -87,47 +87,47 @@ export default function Login() {
 
         {/* Divider */}
         <div className="flex items-center gap-3">
-          <div className="flex-1 h-px bg-white/[0.08]" />
-          <span className="text-xs text-zinc-600">or</span>
-          <div className="flex-1 h-px bg-white/[0.08]" />
+          <div className="flex-1 h-px bg-gray-200" />
+          <span className="text-xs text-gray-400">or</span>
+          <div className="flex-1 h-px bg-gray-200" />
         </div>
 
         {/* Manual Login Form */}
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <label className="block text-xs text-zinc-600 font-medium mb-2">Email</label>
+            <label className="block text-xs text-gray-500 font-medium mb-2">Email</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-[#1a1a1a] border border-white/[0.08] rounded-lg px-4 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-indigo-500/50 focus:outline-none transition-all"
+              className="w-full bg-white border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-400 focus:outline-none transition-all shadow-sm"
               placeholder="Enter your email"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs text-zinc-600 font-medium mb-2">Password</label>
+            <label className="block text-xs text-gray-500 font-medium mb-2">Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-[#1a1a1a] border border-white/[0.08] rounded-lg px-4 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-indigo-500/50 focus:outline-none transition-all"
+              className="w-full bg-white border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-400 focus:outline-none transition-all shadow-sm"
               placeholder="Enter your password"
               required
             />
           </div>
 
           {error && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
-              <p className="text-xs text-red-400">{error}</p>
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-xs text-red-600">{error}</p>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full px-4 py-2.5 text-sm font-medium bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center gap-2 transition-all"
+            className="w-full px-4 py-2.5 text-sm font-medium bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg flex items-center justify-center gap-2 transition-all shadow-md shadow-indigo-200"
           >
             {loading ? (
               <>
@@ -144,7 +144,7 @@ export default function Login() {
         </form>
 
         {/* Footer */}
-        <p className="text-center text-xs text-zinc-700">
+        <p className="text-center text-xs text-gray-400">
           Demo credentials are pre-filled for quick access
         </p>
       </div>

@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS cases (
   allocation_date DATE NULL,
   cycle_date DATE NULL,
   month_open_bkt VARCHAR(100) NULL,
-  bom DECIMAL(15,2) NULL,
+  bom VARCHAR(100) NULL,
   installment DECIMAL(15,2) NULL,
   installment_overdue_amount DECIMAL(15,2) NULL,
   tagging_180plus VARCHAR(100) NULL,

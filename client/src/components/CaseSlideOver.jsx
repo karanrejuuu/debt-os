@@ -85,30 +85,24 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
   return (
     <>
       {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40" onClick={onClose} />
 
       {/* Panel */}
-      <div className="fixed right-0 top-0 h-full w-full max-w-[520px] bg-[#111111] border-l border-white/[0.08] z-50 flex flex-col slide-over-enter">
+      <div className="fixed right-0 top-0 h-full w-full max-w-[520px] bg-white border-l border-gray-200 z-50 flex flex-col slide-over-enter shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between p-5 border-b border-white/[0.06]">
+        <div className="flex items-start justify-between p-5 border-b border-gray-100">
           {loading ? (
             <div className="space-y-2">
-              <div className="h-5 w-48 bg-white/[0.06] rounded animate-pulse" />
-              <div className="h-4 w-32 bg-white/[0.04] rounded animate-pulse" />
+              <div className="h-5 w-48 bg-gray-100 rounded animate-pulse" />
+              <div className="h-4 w-32 bg-gray-50 rounded animate-pulse" />
             </div>
           ) : (
             <div>
-              <h2 className="text-base font-semibold text-white">{payload?.case?.customer_name}</h2>
-              <p className="text-xs text-zinc-500 mt-0.5 font-mono">{payload?.case?.loan_account_number}</p>
+              <h2 className="text-base font-semibold text-gray-900">{payload?.case?.customer_name}</h2>
+              <p className="text-xs text-gray-400 mt-0.5 font-mono">{payload?.case?.loan_account_number}</p>
             </div>
           )}
-          <button
-            onClick={onClose}
-            className="text-zinc-500 hover:text-zinc-200 p-1.5 rounded-lg hover:bg-white/[0.06] ml-4 shrink-0"
-          >
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 ml-4 shrink-0">
             <Icon d="M6 18L18 6M6 6l12 12" size={18} />
           </button>
         </div>
@@ -118,7 +112,7 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
           {loading ? (
             <div className="p-5 space-y-3">
               {[...Array(6)].map((_, i) => (
-                <div key={i} className="h-4 bg-white/[0.04] rounded animate-pulse" style={{ width: `${60 + i * 5}%` }} />
+                <div key={i} className="h-4 bg-gray-50 rounded animate-pulse" style={{ width: `${60 + i * 5}%` }} />
               ))}
             </div>
           ) : payload ? (
@@ -126,7 +120,7 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
               {/* Status + last updated */}
               <div className="flex items-center justify-between">
                 <StatusBadge status={payload.case.current_status || "uncontacted"} />
-                <span className="text-xs text-zinc-600">{formatDate(payload.case.status_date)}</span>
+                <span className="text-xs text-gray-400">{formatDate(payload.case.status_date)}</span>
               </div>
 
               {/* Case fields grid */}
@@ -142,21 +136,21 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
                   { label: "DPD", value: payload.case.dpd ?? "—" },
                 ].map(({ label, value }) => (
                   <div key={label}>
-                    <p className="text-xs text-zinc-600 mb-0.5">{label}</p>
-                    <p className="text-sm text-zinc-200 font-medium">{value}</p>
+                    <p className="text-xs text-gray-400 mb-0.5">{label}</p>
+                    <p className="text-sm text-gray-800 font-medium">{value}</p>
                   </div>
                 ))}
               </div>
 
               {/* Assigned executive */}
-              <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-3">
-                <p className="text-xs font-medium text-zinc-400 uppercase tracking-wider">Assigned Executive</p>
-                <p className="text-sm text-zinc-200">{payload.case.assigned_executive_name || <span className="text-zinc-600 italic">Unassigned</span>}</p>
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned Executive</p>
+                <p className="text-sm text-gray-800">{payload.case.assigned_executive_name || <span className="text-gray-400 italic">Unassigned</span>}</p>
                 <div className="flex gap-2">
                   <select
                     value={assignTo}
                     onChange={e => setAssignTo(e.target.value)}
-                    className="flex-1 bg-[#1a1a1a] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-zinc-200 focus:border-indigo-500/50"
+                    className="flex-1 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:border-indigo-400"
                   >
                     <option value="">Select executive…</option>
                     {executives.map(ex => (
@@ -177,18 +171,18 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
               <div className="space-y-3">
                 <button
                   onClick={() => setShowStatusForm(v => !v)}
-                  className="w-full flex items-center justify-between px-4 py-2.5 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-sm font-medium rounded-xl"
+                  className="w-full flex items-center justify-between px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-600 text-sm font-medium rounded-xl"
                 >
                   <span>Update Status</span>
                   <Icon d={showStatusForm ? "M5 15l7-7 7 7" : "M19 9l-7 7-7-7"} size={14} />
                 </button>
 
                 {showStatusForm && (
-                  <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 space-y-3">
+                  <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
                     <select
                       value={statusForm.status}
                       onChange={e => setStatusForm(f => ({ ...f, status: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-zinc-200 focus:border-indigo-500/50"
+                      className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:border-indigo-400"
                     >
                       {STATUS_OPTIONS.map(s => (
                         <option key={s} value={s}>{s.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())}</option>
@@ -198,47 +192,21 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
                     {requiresDateAmount ? (
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="text-xs text-zinc-500 mb-1 block">Date</label>
-                          <input
-                            type="date"
-                            value={statusForm.date}
-                            onChange={e => setStatusForm(f => ({ ...f, date: e.target.value }))}
-                            className="w-full bg-[#1a1a1a] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-zinc-200 focus:border-indigo-500/50"
-                          />
+                          <label className="text-xs text-gray-500 mb-1 block">Date</label>
+                          <input type="date" value={statusForm.date} onChange={e => setStatusForm(f => ({ ...f, date: e.target.value }))} className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:border-indigo-400" />
                         </div>
                         <div>
-                          <label className="text-xs text-zinc-500 mb-1 block">Amount (₹)</label>
-                          <input
-                            type="number"
-                            placeholder="0"
-                            value={statusForm.amount}
-                            onChange={e => setStatusForm(f => ({ ...f, amount: e.target.value }))}
-                            className="w-full bg-[#1a1a1a] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-zinc-200 focus:border-indigo-500/50"
-                          />
+                          <label className="text-xs text-gray-500 mb-1 block">Amount (₹)</label>
+                          <input type="number" placeholder="0" value={statusForm.amount} onChange={e => setStatusForm(f => ({ ...f, amount: e.target.value }))} className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:border-indigo-400" />
                         </div>
                       </div>
                     ) : (
-                      <textarea
-                        rows={3}
-                        placeholder="Notes…"
-                        value={statusForm.notes}
-                        onChange={e => setStatusForm(f => ({ ...f, notes: e.target.value }))}
-                        className="w-full bg-[#1a1a1a] border border-white/[0.08] rounded-lg px-3 py-2 text-sm text-zinc-200 focus:border-indigo-500/50 resize-none"
-                      />
+                      <textarea rows={3} placeholder="Notes…" value={statusForm.notes} onChange={e => setStatusForm(f => ({ ...f, notes: e.target.value }))} className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:border-indigo-400 resize-none" />
                     )}
 
                     <div className="flex gap-2 justify-end">
-                      <button
-                        onClick={() => setShowStatusForm(false)}
-                        className="px-4 py-2 text-sm text-zinc-400 hover:text-zinc-200 border border-white/[0.08] rounded-lg hover:bg-white/[0.04]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={handleStatusSubmit}
-                        disabled={submitting}
-                        className="px-4 py-2 text-sm font-medium bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 text-white rounded-lg"
-                      >
+                      <button onClick={() => setShowStatusForm(false)} className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50">Cancel</button>
+                      <button onClick={handleStatusSubmit} disabled={submitting} className="px-4 py-2 text-sm font-medium bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 text-white rounded-lg">
                         {submitting ? "Saving…" : "Save Status"}
                       </button>
                     </div>
@@ -248,27 +216,24 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
 
               {/* Status History */}
               <div>
-                <p className="text-xs font-medium text-zinc-400 uppercase tracking-wider mb-3">Status History</p>
+                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">Status History</p>
                 {payload.logs?.length === 0 ? (
-                  <p className="text-sm text-zinc-600 italic">No history yet.</p>
+                  <p className="text-sm text-gray-400 italic">No history yet.</p>
                 ) : (
                   <div className="space-y-0">
                     {(payload.logs || []).map((log, i) => (
                       <div key={log.id} className="flex gap-3">
-                        {/* Timeline line */}
                         <div className="flex flex-col items-center">
                           <div className="w-2 h-2 rounded-full bg-indigo-500 mt-1 shrink-0" />
-                          {i < payload.logs.length - 1 && (
-                            <div className="w-px flex-1 bg-white/[0.06] my-1" />
-                          )}
+                          {i < payload.logs.length - 1 && (<div className="w-px flex-1 bg-gray-200 my-1" />)}
                         </div>
                         <div className="pb-4 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <StatusBadge status={log.new_status} />
-                            <span className="text-xs text-zinc-600">{formatDate(log.created_at)}</span>
+                            <span className="text-xs text-gray-400">{formatDate(log.created_at)}</span>
                           </div>
-                          <p className="text-xs text-zinc-500 mt-1">by {log.updated_by_name}</p>
-                          {log.notes && <p className="text-xs text-zinc-400 mt-1 italic">"{log.notes}"</p>}
+                          <p className="text-xs text-gray-400 mt-1">by {log.updated_by_name}</p>
+                          {log.notes && <p className="text-xs text-gray-500 mt-1 italic">"{log.notes}"</p>}
                         </div>
                       </div>
                     ))}
@@ -277,7 +242,7 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
               </div>
             </div>
           ) : (
-            <div className="p-5 text-zinc-500 text-sm">Failed to load case.</div>
+            <div className="p-5 text-gray-400 text-sm">Failed to load case.</div>
           )}
         </div>
       </div>

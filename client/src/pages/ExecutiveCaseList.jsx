@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import { getCases, updateCaseStatus } from "../api/cases";
+import { useEffect, useMemo, useState } from "react";
+import { getCaseById, getCases, updateCaseStatus } from "../api/cases";
 import StatusBadge from "../components/StatusBadge";
-import CaseStatusModal from "../components/CaseStatusModal";
 
 const Icon = ({ d, size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -9,25 +8,245 @@ const Icon = ({ d, size = 16 }) => (
   </svg>
 );
 
-function formatCurrency(val) {
-  if (!val && val !== 0) return "—";
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(val);
-}
+const STATUS_OPTIONS = ["ptp", "paid", "rtp", "not_reachable", "dispute", "other"];
 
-function formatDate(str) {
-  if (!str) return "—";
-  return new Date(str).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-}
-
-const statusColors = {
-  ptp: "border-l-indigo-500 bg-indigo-500/5",
-  paid: "border-l-green-500 bg-green-500/5",
-  rtp: "border-l-red-500 bg-red-500/5",
-  not_reachable: "border-l-gray-500 bg-gray-500/5",
-  dispute: "border-l-orange-500 bg-orange-500/5",
-  other: "border-l-yellow-500 bg-yellow-500/5",
-  uncontacted: "border-l-blue-500 bg-blue-500/5",
+const statusStyles = {
+  ptp: "border-l-indigo-500 bg-indigo-50",
+  paid: "border-l-emerald-500 bg-emerald-50",
+  rtp: "border-l-red-500 bg-red-50",
+  not_reachable: "border-l-gray-400 bg-gray-50",
+  dispute: "border-l-orange-500 bg-orange-50",
+  other: "border-l-amber-500 bg-amber-50",
+  uncontacted: "border-l-blue-500 bg-blue-50"
 };
+
+const recoveryFields = [
+  ["amount_due", "Amount Due", "currency"],
+  ["installment_overdue_amount", "Installment Overdue Amount", "currency"],
+  ["month_open_bkt", "Month Open BKT"],
+  ["bom", "BOM"],
+  ["current_status", "Status", "status"],
+  ["status_date", "Last Updated", "date"],
+  ["status_amount", "Last Status Amount", "currency"],
+  ["status_notes", "Last Status Notes"]
+];
+
+const loanFields = [
+  ["customer_name", "Customer Name"],
+  ["phone", "Phone"],
+  ["loan_account_number", "Loan Account Number"],
+  ["principal_outstanding", "Principal Outstanding", "currency"],
+  ["installment", "Installment Amount", "currency"],
+  ["allocation_date", "Allocation Date", "date"],
+  ["cycle_date", "Cycle Date", "date"],
+  ["tagging_180plus", "180+ Tagging"],
+  ["company_name", "Company"],
+  ["team_name", "Team"],
+  ["tl_name", "TL Name"],
+  ["assigned_executive_name", "Assigned Executive"]
+];
+
+function labelStatus(status) {
+  return String(status || "uncontacted").replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function formatCurrency(value) {
+  if (value === null || value === undefined || value === "") return "-";
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value) || 0);
+}
+
+function formatDate(value) {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function formatDateTime(value) {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function formatValue(value, type) {
+  if (type === "currency") return formatCurrency(value);
+  if (type === "date") return formatDate(value);
+  if (type === "status") return labelStatus(value);
+  return value || "-";
+}
+
+function FieldSection({ title, fields, data }) {
+  return (
+    <section className="rounded-lg border border-gray-200 bg-white shadow-sm">
+      <div className="border-b border-gray-100 px-4 py-3">
+        <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+      </div>
+      <div className="divide-y divide-gray-100">
+        {fields.map(([key, label, type]) => (
+          <div key={key} className="grid grid-cols-[44%_1fr] gap-3 px-4 py-3">
+            <dt className="text-xs font-medium text-gray-400">{label}</dt>
+            <dd className="break-words text-right text-sm font-medium text-gray-700">{formatValue(data?.[key], type)}</dd>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function StatusForm({ caseId, onSaved }) {
+  const [form, setForm] = useState({ status: "ptp", date: "", amount: "", notes: "" });
+  const [submitting, setSubmitting] = useState(false);
+  const requiresDateAmount = ["ptp", "paid"].includes(form.status);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
+    try {
+      await updateCaseStatus(caseId, form);
+      setForm({ status: "ptp", date: "", amount: "", notes: "" });
+      await onSaved();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+      <h3 className="text-sm font-semibold text-gray-900">Update Status</h3>
+      <div className="mt-4 space-y-3">
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-gray-500">Status</span>
+          <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 focus:border-indigo-400">
+            {STATUS_OPTIONS.map((status) => <option key={status} value={status}>{labelStatus(status)}</option>)}
+          </select>
+        </label>
+
+        {requiresDateAmount ? (
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-gray-500">Date</span>
+              <input type="date" value={form.date} onChange={(event) => setForm((current) => ({ ...current, date: event.target.value }))} required className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 focus:border-indigo-400" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-gray-500">Amount</span>
+              <input type="number" placeholder="0" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} required className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 focus:border-indigo-400" />
+            </label>
+          </div>
+        ) : (
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-gray-500">Notes</span>
+            <textarea rows={3} placeholder="Add status notes" value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} required className="w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 focus:border-indigo-400" />
+          </label>
+        )}
+      </div>
+      <button type="submit" disabled={submitting} className="mt-4 w-full rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-600 disabled:opacity-50 shadow-md shadow-indigo-200">
+        {submitting ? "Saving..." : "Save Status"}
+      </button>
+    </form>
+  );
+}
+
+function HistoryTimeline({ logs = [] }) {
+  return (
+    <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+      <h3 className="text-sm font-semibold text-gray-900">History Timeline</h3>
+      {logs.length === 0 ? (
+        <p className="mt-3 text-sm italic text-gray-400">No status updates yet.</p>
+      ) : (
+        <div className="mt-4 space-y-0">
+          {logs.map((log, index) => (
+            <div key={log.id} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <div className="mt-1 h-2.5 w-2.5 rounded-full bg-indigo-400" />
+                {index < logs.length - 1 && <div className="my-1 w-px flex-1 bg-gray-200" />}
+              </div>
+              <div className="min-w-0 pb-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={log.new_status} />
+                  <span className="text-xs text-gray-400">{formatDateTime(log.created_at)}</span>
+                </div>
+                <p className="mt-1 text-xs text-gray-400">by {log.updated_by_name || "Unknown"}</p>
+                {log.amount && <p className="mt-1 text-xs text-gray-600">{formatCurrency(log.amount)}</p>}
+                {log.notes && <p className="mt-1 text-sm text-gray-600">{log.notes}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CustomerSheet({ caseId, onClose, onUpdated }) {
+  const [payload, setPayload] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadDetail = async () => {
+    setLoading(true);
+    try {
+      const response = await getCaseById(caseId);
+      setPayload(response.data);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (caseId) loadDetail();
+  }, [caseId]);
+
+  const customer = payload?.case;
+
+  return (
+    <>
+      <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-x-0 bottom-0 z-50 max-h-[92vh] overflow-hidden rounded-t-2xl border border-gray-200 bg-white shadow-2xl md:left-1/2 md:max-w-xl md:-translate-x-1/2">
+        <div className="flex items-start justify-between border-b border-gray-100 px-4 py-4">
+          {loading ? (
+            <div className="space-y-2">
+              <div className="h-5 w-40 animate-pulse rounded bg-gray-100" />
+              <div className="h-4 w-28 animate-pulse rounded bg-gray-50" />
+            </div>
+          ) : (
+            <div className="min-w-0">
+              <h2 className="truncate text-lg font-semibold text-gray-900">{customer?.customer_name || "Customer"}</h2>
+              <p className="mt-1 truncate font-mono text-xs text-gray-400">{customer?.loan_account_number || "-"}</p>
+            </div>
+          )}
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+            <Icon d="M6 18L18 6M6 6l12 12" size={20} />
+          </button>
+        </div>
+
+        <div className="max-h-[calc(92vh-73px)] overflow-y-auto p-4">
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 10 }).map((_, index) => <div key={index} className="h-12 animate-pulse rounded-lg bg-gray-50" />)}
+            </div>
+          ) : customer ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+                <div>
+                  <p className="text-xs text-gray-400">Phone</p>
+                  <p className="text-sm font-medium text-gray-900">{customer.phone || "-"}</p>
+                </div>
+                <StatusBadge status={customer.current_status || "uncontacted"} />
+              </div>
+
+              <FieldSection title="Recovery Info" fields={recoveryFields} data={customer} />
+              <FieldSection title="Loan Info" fields={loanFields} data={customer} />
+              <StatusForm caseId={caseId} onSaved={async () => { await loadDetail(); await onUpdated(); }} />
+              <HistoryTimeline logs={payload.logs || []} />
+            </div>
+          ) : (
+            <p className="py-10 text-center text-sm text-gray-400">Unable to load customer details.</p>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
 
 export default function ExecutiveCaseList() {
   const [rows, setRows] = useState([]);
@@ -37,10 +256,10 @@ export default function ExecutiveCaseList() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await getCases({ page: 1, limit: 25 });
-      setRows(res.data.data || []);
-    } catch (e) {
-      console.error(e);
+      const response = await getCases({ page: 1, limit: 100 });
+      setRows(response.data.data || []);
+    } catch (error) {
+      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -48,52 +267,61 @@ export default function ExecutiveCaseList() {
 
   useEffect(() => { load(); }, []);
 
+  const totals = useMemo(() => {
+    const pending = rows.reduce((sum, row) => sum + (Number(row.amount_due) || 0), 0);
+    return { count: rows.length, pending };
+  }, [rows]);
+
   return (
-    <div className="space-y-4">
-      {/* Header */}
+    <div className="space-y-4 p-4">
       <div>
-        <h1 className="text-2xl font-semibold text-white">My Cases</h1>
-        <p className="text-sm text-zinc-600 mt-1">
-          {loading ? "Loading…" : rows.length === 0 ? "No cases assigned" : `${rows.length} cases assigned to you`}
+        <h1 className="text-2xl font-semibold text-gray-900">My Customers</h1>
+        <p className="mt-1 text-sm text-gray-400">
+          {loading ? "Loading..." : rows.length === 0 ? "No customers assigned" : `${totals.count} customers assigned`}
         </p>
       </div>
 
-      {/* Cases List */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+          <p className="text-xs text-gray-400">Assigned</p>
+          <p className="mt-1 text-xl font-semibold text-gray-900">{loading ? "-" : totals.count}</p>
+        </div>
+        <div className="rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+          <p className="text-xs text-gray-400">Amount Due</p>
+          <p className="mt-1 truncate text-xl font-semibold text-amber-600">{loading ? "-" : formatCurrency(totals.pending)}</p>
+        </div>
+      </div>
+
       <div className="space-y-3">
         {loading ? (
-          [...Array(5)].map((_, i) => (
-            <div key={i} className="h-24 bg-white/[0.04] border border-white/[0.08] rounded-xl animate-pulse" />
-          ))
+          Array.from({ length: 6 }).map((_, index) => <div key={index} className="h-28 animate-pulse rounded-lg border border-gray-200 bg-gray-50" />)
         ) : rows.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="w-16 h-16 rounded-full bg-white/[0.04] flex items-center justify-center mx-auto mb-3">
-              <Icon d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" size={24} />
-            </div>
-            <p className="text-zinc-600 text-sm font-medium">No cases assigned yet</p>
-            <p className="text-zinc-700 text-xs mt-1">You will see cases here once they're assigned to you</p>
+          <div className="rounded-lg border border-gray-200 bg-white px-4 py-12 text-center shadow-sm">
+            <p className="text-sm font-medium text-gray-500">No customers assigned yet</p>
+            <p className="mt-1 text-xs text-gray-400">Assigned customers will appear here.</p>
           </div>
         ) : (
-          rows.map((r) => {
-            const status = r.current_status || "uncontacted";
-            const borderColor = statusColors[status] || statusColors.uncontacted;
+          rows.map((row) => {
+            const status = row.current_status || "uncontacted";
             return (
               <button
-                key={r.id}
-                onClick={() => setSelectedId(r.id)}
-                className={`w-full text-left border-l-4 border border-r border-t border-b border-white/[0.08] rounded-xl p-4 transition-all hover:border-white/[0.12] hover:bg-white/[0.02] active:bg-white/[0.04] ${borderColor}`}
+                key={row.id}
+                type="button"
+                onClick={() => setSelectedId(row.id)}
+                className={`w-full rounded-lg border border-gray-200 border-l-4 p-4 text-left transition hover:shadow-md ${statusStyles[status] || statusStyles.uncontacted}`}
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-base font-semibold text-white truncate">{r.customer_name}</h3>
-                    <p className="text-xs text-zinc-500 font-mono mt-1">{r.loan_account_number}</p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="text-xs text-zinc-600">Amount:</span>
-                      <span className="text-sm font-medium text-white">{formatCurrency(r.amount_due)}</span>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-base font-semibold text-gray-900">{row.customer_name || "Customer"}</h3>
+                    <p className="mt-1 truncate font-mono text-xs text-gray-400">{row.loan_account_number || "-"}</p>
+                    <div className="mt-3 flex items-center gap-2">
+                      <span className="text-xs text-gray-400">Due</span>
+                      <span className="text-sm font-semibold text-gray-900">{formatCurrency(row.amount_due)}</span>
                     </div>
                   </div>
-                  <div className="flex flex-col items-end gap-2">
+                  <div className="flex shrink-0 flex-col items-end gap-2">
                     <StatusBadge status={status} />
-                    <span className="text-xs text-zinc-600">{formatDate(r.status_date)}</span>
+                    <span className="text-xs text-gray-400">{formatDate(row.status_date)}</span>
                   </div>
                 </div>
               </button>
@@ -102,154 +330,9 @@ export default function ExecutiveCaseList() {
         )}
       </div>
 
-      {/* Status Modal */}
-      <CaseStatusModal
-        open={!!selectedId}
-        onClose={() => setSelectedId(null)}
-        return (
-          <div className="space-y-4">
-            {/* Header */}
-            <div>
-              <h1 className="text-2xl font-semibold text-gray-900">My Customers</h1>
-              <p className="text-sm text-gray-600 mt-1">
-                {loading ? "Loading…" : rows.length === 0 ? "No customers assigned" : `${rows.length} customers assigned to you`}
-              </p>
-            </div>
-
-            {/* Customer List */}
-            <div className="space-y-3">
-              {loading ? (
-                [...Array(5)].map((_, i) => (
-                  <div key={i} className="h-24 bg-gray-100 border border-gray-200 rounded-xl animate-pulse" />
-                ))
-              ) : rows.length === 0 ? (
-                <div className="text-center py-12">
-                  <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
-                    <Icon d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" size={24} />
-                  </div>
-                  <p className="text-gray-600 text-sm font-medium">No customers assigned yet</p>
-                  <p className="text-gray-500 text-xs mt-1">You will see customers here once they're assigned to you</p>
-                </div>
-              ) : (
-                rows.map((r) => {
-                  const status = r.current_status || "uncontacted";
-                  const borderColor = statusColors[status] || statusColors.uncontacted;
-                  return (
-                    <button
-                      key={r.id}
-                      className={`w-full text-left border-l-4 rounded-lg p-4 mb-2 bg-white shadow-sm ${borderColor}`}
-                      onClick={() => setSelectedId(r.id)}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="font-semibold text-lg text-gray-900">{r.customer_name}</div>
-                          <div className="text-xs text-gray-500 font-mono">{r.loan_account_number}</div>
-                        </div>
-                        <StatusBadge status={r.current_status} />
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Customer Detail Sheet */}
-            {selectedId && (
-              <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-                <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 relative">
-                  <button
-                    className="absolute top-3 right-3 text-gray-400 hover:text-gray-700"
-                    onClick={() => setSelectedId(null)}
-                  >
-                    <Icon d="M6 18L18 6M6 6l12 12" size={20} />
-                  </button>
-                  {(() => {
-                    const customer = rows.find(r => r.id === selectedId);
-                    if (!customer) return null;
-                    // Group fields
-                    const recoveryFields = [
-                      { label: "Amount Due", value: formatCurrency(customer.amount_due) },
-                      { label: "Month Open BKT", value: customer.month_open_bkt },
-                      { label: "Status", value: customer.current_status },
-                      { label: "Last Updated", value: formatDate(customer.status_date) },
-                    ];
-                    const loanFields = [
-                      { label: "Principal Outstanding", value: formatCurrency(customer.principal_outstanding) },
-                      { label: "Installment Amount", value: formatCurrency(customer.installment_amount) },
-                      { label: "Loan Account Number", value: customer.loan_account_number },
-                      { label: "Cycle Date", value: customer.cycle_date },
-                      { label: "Allocation Date", value: customer.allocation_date },
-                      { label: "BOM", value: customer.bom },
-                      { label: "180+ Tagging", value: customer.tag_180_plus },
-                      { label: "TL Name", value: customer.tl_name },
-                      { label: "Team", value: customer.team_name },
-                      { label: "Company", value: customer.company_name },
-                    ];
-                    // All other fields
-                    const otherFields = Object.entries(customer)
-                      .filter(([k]) =>
-                        !["amount_due","month_open_bkt","current_status","status_date","principal_outstanding","installment_amount","loan_account_number","cycle_date","allocation_date","bom","tag_180_plus","tl_name","team_name","company_name","customer_name","id"].includes(k)
-                      )
-                      .map(([k, v]) => ({ label: k.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), value: v }));
-                    return (
-                      <div className="space-y-6">
-                        <div>
-                          <h2 className="text-xl font-semibold text-gray-900 mb-2">{customer.customer_name}</h2>
-                          <div className="text-xs text-gray-500 font-mono mb-4">{customer.loan_account_number}</div>
-                        </div>
-                        <div className="mb-4">
-                          <h3 className="text-sm font-semibold text-gray-700 mb-2">Recovery Info</h3>
-                          <div className="grid grid-cols-1 gap-2">
-                            {recoveryFields.map(f => (
-                              <div key={f.label} className="flex justify-between text-sm">
-                                <span className="text-gray-500">{f.label}</span>
-                                <span className="text-gray-900 font-medium">{f.value ?? "—"}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="mb-4">
-                          <h3 className="text-sm font-semibold text-gray-700 mb-2">Loan Info</h3>
-                          <div className="grid grid-cols-1 gap-2">
-                            {loanFields.map(f => (
-                              <div key={f.label} className="flex justify-between text-sm">
-                                <span className="text-gray-500">{f.label}</span>
-                                <span className="text-gray-900 font-medium">{f.value ?? "—"}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                        {otherFields.length > 0 && (
-                          <div className="mb-4">
-                            <h3 className="text-sm font-semibold text-gray-700 mb-2">Other Info</h3>
-                            <div className="grid grid-cols-1 gap-2">
-                              {otherFields.map(f => (
-                                <div key={f.label} className="flex justify-between text-sm">
-                                  <span className="text-gray-500">{f.label}</span>
-                                  <span className="text-gray-900 font-medium">{f.value ?? "—"}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {/* Status update form and timeline below (reuse CaseStatusModal or custom) */}
-                        <div className="mt-6">
-                          <CaseStatusModal
-                            open={true}
-                            onClose={() => setSelectedId(null)}
-                            onSubmit={async (form) => {
-                              await updateCaseStatus(selectedId, form);
-                              setSelectedId(null);
-                              load();
-                            }}
-                          />
-                        </div>
-                        {/* Timeline/history can be added here if available */}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            )}
-          </div>
-        );
+      {selectedId && (
+        <CustomerSheet caseId={selectedId} onClose={() => setSelectedId(null)} onUpdated={load} />
+      )}
+    </div>
+  );
+}

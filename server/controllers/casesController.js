@@ -6,6 +6,7 @@ const listCases = async (req, res) => {
   const offset = (page - 1) * limit;
   const filters = [];
   const params = [];
+  const q = req.query;
 
   if (req.user.role === "tl") {
     filters.push("c.team_id = ?");
@@ -15,23 +16,44 @@ const listCases = async (req, res) => {
     params.push(req.user.id);
   }
 
-  const q = req.query;
   if (q.company_id) { filters.push("c.company_id = ?"); params.push(q.company_id); }
   if (q.team_id) { filters.push("c.team_id = ?"); params.push(q.team_id); }
   if (q.status) { filters.push("c.current_status = ?"); params.push(q.status); }
   if (q.assigned_to) { filters.push("c.assigned_to = ?"); params.push(q.assigned_to); }
+  if (q.date_from) { filters.push("c.status_date >= ?"); params.push(q.date_from); }
+  if (q.date_to) { filters.push("c.status_date <= ?"); params.push(q.date_to); }
   if (q.search) {
     filters.push("(c.customer_name LIKE ? OR c.loan_account_number LIKE ?)");
     params.push(`%${q.search}%`, `%${q.search}%`);
   }
   const where = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
+  const sortColumns = {
+    customer_name: "c.customer_name",
+    amount_due: "c.amount_due",
+    current_status: "c.current_status",
+    status_date: "c.status_date",
+    allocation_date: "c.allocation_date",
+    cycle_date: "c.cycle_date",
+    principal_outstanding: "c.principal_outstanding",
+    installment: "c.installment",
+    installment_overdue_amount: "c.installment_overdue_amount"
+  };
+  const sortBy = sortColumns[q.sort_by] || "c.id";
+  const sortDir = String(q.sort_dir || "desc").toLowerCase() === "asc" ? "ASC" : "DESC";
 
   const [rows] = await pool.query(
-    `SELECT c.*, u.name AS assigned_executive_name
+    `SELECT c.*,
+        co.name AS company_name,
+        t.name AS team_name,
+        u.name AS assigned_executive_name,
+        tl.name AS tl_name
      FROM cases c
+     LEFT JOIN companies co ON co.id = c.company_id
+     LEFT JOIN teams t ON t.id = c.team_id
      LEFT JOIN users u ON u.id = c.assigned_to
+     LEFT JOIN users tl ON tl.id = t.tl_user_id
      ${where}
-     ORDER BY c.id DESC
+     ORDER BY ${sortBy} ${sortDir}, c.id DESC
      LIMIT ? OFFSET ?`,
     [...params, limit, offset]
   );
@@ -42,7 +64,20 @@ const listCases = async (req, res) => {
 
 const getCaseById = async (req, res) => {
   const { id } = req.params;
-  const [rows] = await pool.query("SELECT * FROM cases WHERE id = ?", [id]);
+  const [rows] = await pool.query(
+    `SELECT c.*,
+        co.name AS company_name,
+        t.name AS team_name,
+        u.name AS assigned_executive_name,
+        tl.name AS tl_name
+     FROM cases c
+     LEFT JOIN companies co ON co.id = c.company_id
+     LEFT JOIN teams t ON t.id = c.team_id
+     LEFT JOIN users u ON u.id = c.assigned_to
+     LEFT JOIN users tl ON tl.id = t.tl_user_id
+     WHERE c.id = ?`,
+    [id]
+  );
   if (!rows.length) return res.status(404).json({ message: "Case not found" });
   const c = rows[0];
   if (req.user.role === "tl" && c.team_id !== req.user.team_id) return res.status(403).json({ message: "Forbidden" });
