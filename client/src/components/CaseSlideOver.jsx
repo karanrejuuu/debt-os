@@ -37,6 +37,8 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
       const res = await getCaseById(caseId);
       setPayload(res.data);
       setAssignTo(res.data.case.assigned_to || "");
+      const execRes = await getExecutives(res.data.case.company_id);
+      setExecutives(execRes.data || []);
     } catch (e) {
       console.error(e);
     } finally {
@@ -47,7 +49,6 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
   useEffect(() => {
     if (caseId) {
       load();
-      getExecutives().then(r => setExecutives(r.data || [])).catch(() => {});
     }
   }, [caseId]);
 
@@ -128,8 +129,11 @@ export default function CaseSlideOver({ caseId, onClose, onUpdated }) {
                 {[
                   { label: "Company", value: payload.case.company_name },
                   { label: "Team", value: payload.case.team_name || "—" },
+                  { label: "TL Name", value: payload.case.tl_name || "—" },
                   { label: "Amount Due", value: formatCurrency(payload.case.amount_due) },
                   { label: "Allocation Date", value: formatDate(payload.case.allocation_date) },
+                  { label: "180+ Tagging", value: payload.case.tagging_180plus || "—" },
+                  { label: "BOM", value: payload.case.bom || "—" },
                   { label: "Phone", value: payload.case.phone || "—" },
                   { label: "Address", value: payload.case.address || "—" },
                   { label: "Product", value: payload.case.product_type || "—" },

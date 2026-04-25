@@ -243,6 +243,24 @@ export default function UploadPage() {
             </div>
           )}
 
+          {result.created_executives && result.created_executives.length > 0 && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-2">
+              <p className="text-sm font-medium text-blue-700">Auto-created Executives</p>
+              <ul className="text-xs text-blue-600 space-y-1">
+                {result.created_executives.map((name, i) => <li key={i}>- {name}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {result.created_teams && result.created_teams.length > 0 && (
+            <div className="bg-sky-50 border border-sky-200 rounded-lg p-4 space-y-2">
+              <p className="text-sm font-medium text-sky-700">Auto-created Teams</p>
+              <ul className="text-xs text-sky-600 space-y-1">
+                {result.created_teams.map((name, i) => <li key={i}>- {name}</li>)}
+              </ul>
+            </div>
+          )}
+
           <div className="flex gap-3">
             <button
               onClick={() => { setStep(1); setFile(null); setPreview(null); setResult(null); setError(""); }}

@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS cases (
   installment_overdue_amount DECIMAL(15,2) NULL,
   tagging_180plus VARCHAR(100) NULL,
   assigned_to INT NULL,
+  source_fe_name VARCHAR(255) NULL,
+  source_tl_name VARCHAR(255) NULL,
   current_status ENUM('uncontacted', 'ptp', 'rtp', 'paid', 'not_reachable', 'dispute', 'other') NOT NULL DEFAULT 'uncontacted',
   status_date DATE NULL,
   status_amount DECIMAL(15,2) NULL,

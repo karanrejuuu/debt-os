@@ -44,9 +44,9 @@ const listCases = async (req, res) => {
   const [rows] = await pool.query(
     `SELECT c.*,
         co.name AS company_name,
-        t.name AS team_name,
-        u.name AS assigned_executive_name,
-        tl.name AS tl_name
+        COALESCE(t.name, CASE WHEN c.source_tl_name IS NOT NULL THEN CONCAT(c.source_tl_name, ' Team') ELSE NULL END) AS team_name,
+        COALESCE(u.name, c.source_fe_name) AS assigned_executive_name,
+        COALESCE(tl.name, c.source_tl_name) AS tl_name
      FROM cases c
      LEFT JOIN companies co ON co.id = c.company_id
      LEFT JOIN teams t ON t.id = c.team_id
@@ -67,9 +67,9 @@ const getCaseById = async (req, res) => {
   const [rows] = await pool.query(
     `SELECT c.*,
         co.name AS company_name,
-        t.name AS team_name,
-        u.name AS assigned_executive_name,
-        tl.name AS tl_name
+        COALESCE(t.name, CASE WHEN c.source_tl_name IS NOT NULL THEN CONCAT(c.source_tl_name, ' Team') ELSE NULL END) AS team_name,
+        COALESCE(u.name, c.source_fe_name) AS assigned_executive_name,
+        COALESCE(tl.name, c.source_tl_name) AS tl_name
      FROM cases c
      LEFT JOIN companies co ON co.id = c.company_id
      LEFT JOIN teams t ON t.id = c.team_id

@@ -21,11 +21,24 @@ const KEYWORD_MAP = {
   loan_account_number: ["loan", "account"],
   amount_due: ["amount", "due"],
   principal_outstanding: ["principal", "outstanding"],
-  fe_name: ["fe", "executive"],
-  tl_name: ["tl", "team lead"]
+  allocation_date: ["allocation", "date"],
+  cycle_date: ["cycle", "date"],
+  month_open_bkt: ["month", "open", "bkt"],
+  bom: ["bom"],
+  installment: ["installment"],
+  installment_overdue_amount: ["installment", "overdue", "amount"],
+  tagging_180plus: ["180", "tagging"],
+  fe_name: ["fe", "name"],
+  tl_name: ["tl", "name"]
 };
 
-const normalize = (value) => String(value || "").trim().toLowerCase();
+const normalize = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 const resolveMappedColumn = (field, headers, savedMap = {}) => {
   const mapped = savedMap[field];

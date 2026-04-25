@@ -3,9 +3,10 @@ const pool = require("../db");
 
 const listUsers = async (req, res) => {
   const [rows] = await pool.query(
-    `SELECT u.id, u.name, u.email, u.role, u.company_id, u.team_id, t.name AS team_name
+    `SELECT u.id, u.name, u.email, u.role, u.company_id, u.team_id, t.name AS team_name, c.name AS company_name
      FROM users u
      LEFT JOIN teams t ON t.id = u.team_id
+     LEFT JOIN companies c ON c.id = u.company_id
      ORDER BY u.id DESC`
   );
   res.json(rows);

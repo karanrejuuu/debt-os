@@ -20,6 +20,22 @@ const ensureSchema = async () => {
   } catch (err) {
     console.error("[schema] Failed to ensure BOM column type:", err.message);
   }
+
+  try {
+    await pool.query("ALTER TABLE cases ADD COLUMN source_fe_name VARCHAR(255) NULL");
+  } catch (err) {
+    if (err.code !== "ER_DUP_FIELDNAME") {
+      console.error("[schema] Failed to ensure source_fe_name column:", err.message);
+    }
+  }
+
+  try {
+    await pool.query("ALTER TABLE cases ADD COLUMN source_tl_name VARCHAR(255) NULL");
+  } catch (err) {
+    if (err.code !== "ER_DUP_FIELDNAME") {
+      console.error("[schema] Failed to ensure source_tl_name column:", err.message);
+    }
+  }
 };
 
 ensureSchema();

@@ -151,8 +151,8 @@ export default function UsersPage() {
                           {u.role.replace(/\b\w/g, c => c.toUpperCase())}
                         </span>
                       </td>
-                      <td className="px-4 py-3"><p className="text-sm text-gray-400">{u.team_id || "—"}</p></td>
-                      <td className="px-4 py-3"><p className="text-sm text-gray-400">{u.company_id || "—"}</p></td>
+                      <td className="px-4 py-3"><p className="text-sm text-gray-400">{u.team_name || u.team_id || "-"}</p></td>
+                      <td className="px-4 py-3"><p className="text-sm text-gray-400">{u.company_name || u.company_id || "-"}</p></td>
                     </tr>
                   ))
                 )}
